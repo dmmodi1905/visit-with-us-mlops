@@ -1,3 +1,4 @@
+
 name: Visit with Us - MLOps Pipeline
 
 on:
@@ -11,25 +12,36 @@ on:
 permissions:
   contents: write
 
+env:
+  PYTHONPATH: ${{ github.workspace }}
+
 concurrency:
   group: tourism-mlops-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
+
+  # JOB 1: DATASET REGISTRATION
   register-dataset:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
+
       - name: Run unit tests
-        run: pytest -q
+        run: python -m pytest -q
+
       - name: Validate and register dataset
         run: python -m tourism_project.model_building.data_register
+
       - name: Upload registered dataset
         uses: actions/upload-artifact@v4
         with:
@@ -37,19 +49,31 @@ jobs:
           path: tourism_project/data/tourism.csv
           retention-days: 7
 
+  # JOB 2: DATA PREPARATION
   data-preparation:
     needs: register-dataset
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
+
+      - name: Download registered dataset
+        uses: actions/download-artifact@v4
+        with:
+          name: registered-data
+          path: tourism_project/data
+
       - name: Prepare train and test datasets
         run: python -m tourism_project.model_building.prep --output artifacts
+
       - name: Upload train/test splits
         uses: actions/upload-artifact@v4
         with:
@@ -57,24 +81,35 @@ jobs:
           path: artifacts/*.csv
           retention-days: 7
 
+  # JOB 3: MODEL TRAINING
   model-training:
     needs: data-preparation
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: pip
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: python -m pip install -r requirements.txt
+
       - name: Download train/test splits
         uses: actions/download-artifact@v4
         with:
           name: data-splits
           path: artifacts
+
       - name: Train, tune, evaluate and track model
-        run: python -m tourism_project.model_building.train --data-dir artifacts --output-dir tourism_project/deployment --tracking-dir mlruns
+        run: |
+          python -m tourism_project.model_building.train \
+            --data-dir artifacts \
+            --output-dir tourism_project/deployment \
+            --tracking-dir mlruns
+
       - name: Upload MLflow tracking data
         if: always() && hashFiles('mlruns/**') != ''
         uses: actions/upload-artifact@v4
@@ -82,11 +117,14 @@ jobs:
           name: mlflow-runs
           path: mlruns/
           retention-days: 14
+
       - name: Commit trained model and metrics
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add tourism_project/deployment/model.joblib tourism_project/deployment/metrics.json
+
           if ! git diff --cached --quiet; then
             git commit -m "chore(ml): update trained tourism model [skip ci]"
             git push origin HEAD:main
