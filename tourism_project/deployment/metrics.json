@@ -3,26 +3,26 @@
   "best_params": {
     "classifier": "RandomForestClassifier(class_weight='balanced', n_jobs=-1, random_state=42)",
     "classifier__max_depth": null,
-    "classifier__min_samples_leaf": 1,
-    "classifier__n_estimators": 250
+    "classifier__min_samples_leaf": 3,
+    "classifier__n_estimators": 150
   },
   "metrics": {
-    "accuracy": 0.9249394673123487,
-    "balanced_accuracy": 0.864907169056981,
-    "precision": 0.8299319727891157,
-    "recall": 0.7672955974842768,
-    "f1": 0.7973856209150327,
-    "roc_auc": 0.9695482447455517,
-    "pr_auc": 0.9022546628374736,
-    "cv_best_f1": 0.8097705595960145,
+    "accuracy": 0.887409200968523,
+    "balanced_accuracy": 0.8033483258370815,
+    "precision": 0.726027397260274,
+    "recall": 0.6666666666666666,
+    "f1": 0.6950819672131148,
+    "roc_auc": 0.9406523153517581,
+    "pr_auc": 0.801579950430834,
+    "cv_best_f1": 0.7003460237801834,
     "confusion_matrix": [
       [
-        642,
-        25
+        627,
+        40
       ],
       [
-        37,
-        122
+        53,
+        106
       ]
     ]
   },
